@@ -1,9 +1,0 @@
-bin/
-out/
-sources.txt
-.vscode/
-.idea/
-*.class
-*.jar
-Thumbs.db
-Desktop.ini
