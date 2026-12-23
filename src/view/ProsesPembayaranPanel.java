@@ -1,20 +1,21 @@
 package view;
 
-import model.TransaksiLaundry;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import model.TransaksiLaundry;
+import util.ReportExporter;
 
 public class ProsesPembayaranPanel extends JPanel {
     private final JButton btnUpdateStatus;
     private final JButton btnProsesPembayaran;
     private final JButton btnAmbilLaundry;
     private final JButton btnRefresh;
+    private final JButton btnExportCsv;
     private final JTextField txtCari;
     private final JTable table;
     private final DefaultTableModel model;
@@ -24,7 +25,6 @@ public class ProsesPembayaranPanel extends JPanel {
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(22, 26, 16, 26));
 
-        // Header atas: Judul & "Administrator" di kanan
         JPanel topHeader = new JPanel(new BorderLayout());
         topHeader.setBackground(Color.WHITE);
 
@@ -51,7 +51,6 @@ public class ProsesPembayaranPanel extends JPanel {
         topHeader.add(titleBox, BorderLayout.WEST);
         topHeader.add(lblAdmin, BorderLayout.EAST);
 
-        // 4 Tombol aksi seperti foto ketiga
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         buttonRow.setBackground(Color.WHITE);
         buttonRow.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
@@ -60,13 +59,14 @@ public class ProsesPembayaranPanel extends JPanel {
         btnProsesPembayaran = makeBtn("Proses Pembayaran", new Color(245, 158, 11), 165);
         btnAmbilLaundry = makeBtn("Ambil Laundry", new Color(56, 142, 60), 135);
         btnRefresh = makeBtn("Refresh", new Color(46, 150, 90), 125);
+        btnExportCsv = makeBtn("Export CSV", new Color(75, 85, 99), 125);
 
         buttonRow.add(btnUpdateStatus);
         buttonRow.add(btnProsesPembayaran);
         buttonRow.add(btnAmbilLaundry);
         buttonRow.add(btnRefresh);
+        buttonRow.add(btnExportCsv);
 
-        // Baris pencarian
         JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         searchRow.setBackground(Color.WHITE);
         searchRow.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
@@ -93,7 +93,6 @@ public class ProsesPembayaranPanel extends JPanel {
         northContainer.add(buttonRow);
         northContainer.add(searchRow);
 
-        // Tabel 8 kolom sesuai foto ketiga
         String[] cols = {
                 "ID Transaksi", "Pelanggan", "Total Biaya", "Status Proses",
                 "Status Bayar", "Dibayar", "Waktu Pembayaran", "Waktu Pengambilan"
@@ -140,7 +139,6 @@ public class ProsesPembayaranPanel extends JPanel {
         scrollPane.getViewport().setBackground(Color.WHITE);
         scrollPane.setBorder(BorderFactory.createLineBorder(new Color(185, 193, 204)));
 
-        // Footer kiri bawah seperti foto ketiga
         JLabel lblFooter = new JLabel("Manajemen Proses Laundry dan Pembayaran");
         lblFooter.setFont(new Font("SansSerif", Font.PLAIN, 12));
         lblFooter.setForeground(new Color(110, 120, 135));
@@ -149,6 +147,13 @@ public class ProsesPembayaranPanel extends JPanel {
         add(northContainer, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
         add(lblFooter, BorderLayout.SOUTH);
+
+        btnExportCsv.addActionListener(e -> ReportExporter.exportTableToCsvAsync(
+                this,
+                table,
+                "daftar_transaksi_pembayaran",
+                List.of("Filter pencarian: " + getCariText())
+        ));
     }
 
     private JButton makeBtn(String text, Color bg, int width) {
@@ -211,9 +216,11 @@ public class ProsesPembayaranPanel extends JPanel {
         return txtCari.getText().trim();
     }
 
+    public JTable getTable() { return table; }
     public JButton getBtnUpdateStatus() { return btnUpdateStatus; }
     public JButton getBtnProsesPembayaran() { return btnProsesPembayaran; }
     public JButton getBtnAmbilLaundry() { return btnAmbilLaundry; }
     public JButton getBtnRefresh() { return btnRefresh; }
+    public JButton getBtnExportCsv() { return btnExportCsv; }
     public JTextField getTxtCari() { return txtCari; }
 }

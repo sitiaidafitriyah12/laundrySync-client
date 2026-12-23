@@ -4,11 +4,13 @@ import java.awt.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
+import util.ReportExporter;
 
 public class MonitoringLaporanPanel extends JPanel {
     private static final Color BG_PAGE = new Color(244, 247, 250);
@@ -36,6 +38,10 @@ public class MonitoringLaporanPanel extends JPanel {
     private final JLabel lblCompBelum = new JLabel("Belum Lunas: 0 (0%)");
     private final JButton btnPintasanProses = new JButton("Proses & Pembayaran");
     private final JButton btnMuatLaporan = new JButton("Muat Laporan");
+    private final JButton btnExportLaporanCsv = new JButton("Export CSV");
+    private final JButton btnCetakLaporanPdf = new JButton("Cetak / PDF");
+    private final JButton btnExportProsesCsv = new JButton("Export Proses CSV");
+    private final JButton btnExportRingkasanCsv = new JButton("Export KPI CSV");
 
     private final DefaultTableModel modelProses = new DefaultTableModel(
             new String[]{"ID", "Pelanggan", "Status", "Bayar", "Total", "Tgl Masuk"}, 0
@@ -61,13 +67,13 @@ public class MonitoringLaporanPanel extends JPanel {
     private final JTable tblLaporan = new JTable(modelLaporan);
 
     private int curTotal = 0, curProses = 0, curLunas = 0, curBelum = 0;
+    private long curPendapatan = 0;
 
     public MonitoringLaporanPanel() {
         setLayout(new BorderLayout(0, 14));
         setBackground(BG_PAGE);
         setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
 
-        // 1. HEADER
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
@@ -104,12 +110,10 @@ public class MonitoringLaporanPanel extends JPanel {
         header.add(greetPanel, BorderLayout.WEST);
         header.add(rightHeader, BorderLayout.EAST);
 
-        // 2. KONTEN UTAMA (Cards + Charts + Tables)
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         body.setOpaque(false);
 
-        // 2A. 4 KARTU RINGKASAN
         JPanel cardsRow = new JPanel(new GridLayout(1, 4, 14, 0));
         cardsRow.setOpaque(false);
         cardsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
@@ -120,17 +124,14 @@ public class MonitoringLaporanPanel extends JPanel {
         body.add(cardsRow);
         body.add(Box.createRigidArea(new Dimension(0, 14)));
 
-        // 2B. BARIS TENGAH (Grafik Batang + Komposisi & Pintasan)
         JPanel midRow = new JPanel(new GridLayout(1, 2, 14, 0));
         midRow.setOpaque(false);
         midRow.setPreferredSize(new Dimension(0, 175));
         midRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 185));
 
-        // Kiri: Grafik Batang
         JPanel chartCard = buatCardContainer("Transaksi (6 Periode / Status)");
         chartCard.add(chartPanel, BorderLayout.CENTER);
 
-        // Kanan: Komposisi Pembayaran & Pintasan
         JPanel compCard = buatCardContainer("Komposisi Pembayaran & Pintasan");
         JPanel compInner = new JPanel();
         compInner.setLayout(new BoxLayout(compInner, BoxLayout.Y_AXIS));
@@ -152,9 +153,11 @@ public class MonitoringLaporanPanel extends JPanel {
         JPanel shortcutRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         shortcutRow.setOpaque(false);
         styleFlatButton(btnPintasanProses, BLUE, Color.WHITE, 165, 36);
-        styleFlatButton(btnMuatLaporan, GREEN, Color.WHITE, 155, 36);
+        styleFlatButton(btnMuatLaporan, GREEN, Color.WHITE, 135, 36);
+        styleFlatButton(btnExportRingkasanCsv, NAVY, Color.WHITE, 135, 36);
         shortcutRow.add(btnPintasanProses);
         shortcutRow.add(btnMuatLaporan);
+        shortcutRow.add(btnExportRingkasanCsv);
         compInner.add(shortcutRow);
 
         compCard.add(compInner, BorderLayout.CENTER);
@@ -163,13 +166,20 @@ public class MonitoringLaporanPanel extends JPanel {
         body.add(midRow);
         body.add(Box.createRigidArea(new Dimension(0, 14)));
 
-        // 2C. BARIS BAWAH (2 Tabel Header Navy)
         JPanel tableRow = new JPanel(new GridLayout(1, 2, 14, 0));
         tableRow.setOpaque(false);
 
         JPanel prosesCard = buatCardContainer("Transaksi Sedang Diproses (Real-Time)");
+        JPanel prosesActionBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        prosesActionBar.setOpaque(false);
+        styleFlatButton(btnExportProsesCsv, PURPLE, Color.WHITE, 155, 28);
+        prosesActionBar.add(btnExportProsesCsv);
         styleNavyTable(tblProses);
-        prosesCard.add(new JScrollPane(tblProses), BorderLayout.CENTER);
+        JPanel prosesBody = new JPanel(new BorderLayout(0, 6));
+        prosesBody.setOpaque(false);
+        prosesBody.add(prosesActionBar, BorderLayout.NORTH);
+        prosesBody.add(new JScrollPane(tblProses), BorderLayout.CENTER);
+        prosesCard.add(prosesBody, BorderLayout.CENTER);
 
         JPanel laporanCard = buatCardContainer("Laporan Transaksi Per Periode");
         JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
@@ -178,6 +188,11 @@ public class MonitoringLaporanPanel extends JPanel {
         filterBar.add(txtDari);
         filterBar.add(new JLabel("Sampai:"));
         filterBar.add(txtSampai);
+        styleFlatButton(btnExportLaporanCsv, BLUE, Color.WHITE, 100, 28);
+        styleFlatButton(btnCetakLaporanPdf, NAVY, Color.WHITE, 100, 28);
+        filterBar.add(btnExportLaporanCsv);
+        filterBar.add(btnCetakLaporanPdf);
+
         lblRekapLaporan.setFont(new Font("SansSerif", Font.BOLD, 11));
         lblRekapLaporan.setForeground(NAVY);
 
@@ -199,6 +214,44 @@ public class MonitoringLaporanPanel extends JPanel {
 
         add(header, BorderLayout.NORTH);
         add(body, BorderLayout.CENTER);
+
+        btnExportLaporanCsv.addActionListener(e -> ReportExporter.exportTableToCsvAsync(
+                this,
+                tblLaporan,
+                "laporan_transaksi_" + txtDari.getText() + "_sd_" + txtSampai.getText(),
+                List.of(lblRekapLaporan.getText())
+        ));
+
+        btnCetakLaporanPdf.addActionListener(e -> ReportExporter.printTableReport(
+                this,
+                tblLaporan,
+                "LaundrySync - Laporan Transaksi (" + txtDari.getText() + " s/d " + txtSampai.getText() + ")",
+                lblRekapLaporan.getText()
+        ));
+
+        btnExportProsesCsv.addActionListener(e -> ReportExporter.exportTableToCsvAsync(
+                this,
+                tblProses,
+                "transaksi_sedang_diproses",
+                List.of(
+                        "Total: " + curTotal,
+                        "Proses: " + curProses,
+                        "Lunas: " + curLunas,
+                        "Belum Lunas: " + curBelum
+                )
+        ));
+
+        btnExportRingkasanCsv.addActionListener(e -> ReportExporter.exportRingkasanCsv(
+                this,
+                List.of(
+                        new String[]{"Total Transaksi", String.valueOf(curTotal)},
+                        new String[]{"Sedang Diproses", String.valueOf(curProses)},
+                        new String[]{"Transaksi Lunas", String.valueOf(curLunas)},
+                        new String[]{"Belum Lunas", String.valueOf(curBelum)},
+                        new String[]{"Total Pendapatan", String.valueOf(curPendapatan)}
+                ),
+                "ringkasan_dashboard_laundrysync"
+        ));
     }
 
     private JPanel buatKartu(String judul, JLabel nilaiLabel, String subjudul, Color accent) {
@@ -288,7 +341,6 @@ public class MonitoringLaporanPanel extends JPanel {
         table.setDefaultRenderer(Object.class, cellPad);
     }
 
-    // API untuk Controller
     public void setNotifikasi(String teks) {
         lblNotif.setText("Real-time: " + teks);
     }
@@ -298,6 +350,7 @@ public class MonitoringLaporanPanel extends JPanel {
         this.curProses = proses;
         this.curLunas = lunas;
         this.curBelum = Math.max(0, total - lunas);
+        this.curPendapatan = pendapatan;
 
         lblTotalTransaksi.setText(String.valueOf(total));
         lblSedangDiproses.setText(String.valueOf(proses));
@@ -323,13 +376,19 @@ public class MonitoringLaporanPanel extends JPanel {
 
     public DefaultTableModel getModelProses() { return modelProses; }
     public DefaultTableModel getModelLaporan() { return modelLaporan; }
+    public JTable getTblProses() { return tblProses; }
+    public JTable getTblLaporan() { return tblLaporan; }
+    public String getRekapLaporanText() { return lblRekapLaporan.getText(); }
     public JTextField getTxtDari() { return txtDari; }
     public JTextField getTxtSampai() { return txtSampai; }
     public JButton getBtnMuatLaporan() { return btnMuatLaporan; }
+    public JButton getBtnExportLaporanCsv() { return btnExportLaporanCsv; }
+    public JButton getBtnCetakLaporanPdf() { return btnCetakLaporanPdf; }
+    public JButton getBtnExportProsesCsv() { return btnExportProsesCsv; }
+    public JButton getBtnExportRingkasanCsv() { return btnExportRingkasanCsv; }
     public JButton getBtnRefreshMonitoring() { return btnRefreshMonitoring; }
     public JButton getBtnPintasanProses() { return btnPintasanProses; }
 
-    // Grafik Batang Custom (Java2D)
     private static class StatusBarChartPanel extends JPanel {
         private int[] values = {0, 0, 0, 0};
         private final String[] labels = {"Total", "Proses", "Lunas", "Belum"};
@@ -383,7 +442,6 @@ public class MonitoringLaporanPanel extends JPanel {
         }
     }
 
-    // Stacked Horizontal Bar Komposisi (Java2D)
     private static class CompositionBarPanel extends JPanel {
         private int leftVal = 1;
         private int rightVal = 0;

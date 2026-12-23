@@ -2,6 +2,15 @@ package controller;
 
 import api.LaundryApiClient;
 import api.LaundryWsClient;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import util.ReportExporter;
 import view.MainFrame;
 import view.MonitoringLaporanPanel;
 import view.ProsesPembayaranPanel;
@@ -11,13 +20,6 @@ import worker.LoadMonitoringWorker;
 import worker.LoadTransaksiWorker;
 import worker.ProsesPembayaranWorker;
 import worker.UpdateStatusWorker;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class ProsesPembayaranController {
     private final MainFrame frame;
@@ -77,6 +79,36 @@ public class ProsesPembayaranController {
 
         monitoringPanel.getBtnRefreshMonitoring().addActionListener(e -> muatMonitoring());
         monitoringPanel.getBtnMuatLaporan().addActionListener(e -> muatLaporan());
+
+        replaceActionListeners(panel.getBtnExportCsv(), e -> ReportExporter.exportAllTransaksiFromApiAsync(
+                frame,
+                api,
+                "semua_transaksi_laundrysync",
+                List.of("Laporan Transaksi & Pembayaran (Data Penuh API)")
+        ));
+
+        replaceActionListeners(monitoringPanel.getBtnExportLaporanCsv(), e -> ReportExporter.exportLaporanPeriodeFromApiAsync(
+                frame,
+                api,
+                monitoringPanel.getTxtDari().getText().trim(),
+                monitoringPanel.getTxtSampai().getText().trim(),
+                "laporan_periode_lengkap"
+        ));
+
+        replaceActionListeners(monitoringPanel.getBtnCetakLaporanPdf(), e -> ReportExporter.printAllTransaksiFromApi(
+                frame,
+                api,
+                "LaundrySync - Laporan Transaksi Lengkap",
+                monitoringPanel.getRekapLaporanText()
+        ));
+    }
+
+    private void replaceActionListeners(JButton button, ActionListener listener) {
+        if (button == null) return;
+        for (ActionListener al : button.getActionListeners()) {
+            button.removeActionListener(al);
+        }
+        button.addActionListener(listener);
     }
 
     public void muatData() {
@@ -336,7 +368,7 @@ public class ProsesPembayaranController {
         return "[]";
     }
 
-    private java.util.List<String> splitJsonObjects(String arrayBlock) {
+    private List<String> splitJsonObjects(String arrayBlock) {
         java.util.List<String> list = new java.util.ArrayList<>();
         int depth = 0;
         int start = -1;
